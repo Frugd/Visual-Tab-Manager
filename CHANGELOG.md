@@ -1,24 +1,27 @@
 # Changelog
 
-All notable changes to this repository will be documented in this file.
+## 1.2.0
 
-The format is based on Keep a Changelog and the project follows repository-tagged releases.
-
-## [Unreleased]
+Changes since the Firefox Add-ons release 1.0.1.
 
 ### Added
 
-- Public repository documentation for installation, packaging, releases, and privacy
-- Repository security policy and changelog scaffolding
-- Documentation image directory for README visuals
+- VTM2 for finding and managing open tabs, with pinned-tab sections and previews on hover.
+- Area capture with a configurable keyboard shortcut.
+- Local JSON backup and restore of snapshots, domain rules, selectors and settings.
+- A thumbnail-only archive mode that reveals details and actions on hover or keyboard focus.
 
 ### Changed
 
-- GitHub Actions release workflow now builds the Firefox package without attaching archives to GitHub Releases
-- Repository structure is documented around `src/`, `docs/`, `other/`, `release/`, and `scripts/`
+- VTM2, the archive and settings share one manager. Updated the toolbar menu and added a three-way theme selector.
+- Preview images load when needed. Archive metadata and images are stored separately, and a hidden manager view releases preview images.
+- Domain rules and selectors are saved locally. On first access after an update, VTM copies the previous configuration from Firefox Sync.
+- Archive retention runs while the manager is closed. Capture checks the originating tab and page before saving a preview.
 
-## [1.0.0]
+## 1.0.1
 
-### Added
+Published on [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/vtm/versions/) on 20 April 2026. Included page-element capture, per-site rules and a searchable local preview archive.
 
-- Initial Firefox-first Visual Tab Manager extension structure
+## 1.0.0
+
+Initial Firefox extension source in the GitHub repository.

@@ -1,10 +1,11 @@
 {
   "summary": {
-    "en-US": "Visual tab switching with captured page element previews."
+    "en-US": "Find open tabs and restore saved pages with visual previews.",
+    "ru": "Поиск открытых вкладок и возврат к сохранённым страницам по миниатюрам."
   },
   "categories": {
     "firefox": [
-      "productivity"
+      "tabs"
     ]
   },
   "version": {

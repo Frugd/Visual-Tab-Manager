@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VTM2 — Открытые вкладки</title>
+  <link rel="stylesheet" href="manager2.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-content">
+        <label class="search-box" for="searchInput">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <input id="searchInput" type="search" autocomplete="off" data-i18n-placeholder="manager2.searchPlaceholder" placeholder="Поиск открытых вкладок…">
+          <button type="button" id="searchClear" class="search-clear" data-i18n-title="manager2.clearSearch" title="Очистить поиск" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+          </button>
+        </label>
+
+        <div class="selection-toolbar" id="selectionToolbar" hidden>
+          <span class="selected-count" id="selectedCount"></span>
+          <button type="button" class="icon-button accent" id="btnRandom" data-i18n-title="manager2.randomTitle" title="Случайная вкладка из выбранных">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+              <circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"></circle>
+              <circle cx="16" cy="8" r="1.2" fill="currentColor" stroke="none"></circle>
+              <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"></circle>
+              <circle cx="8" cy="16" r="1.2" fill="currentColor" stroke="none"></circle>
+              <circle cx="16" cy="16" r="1.2" fill="currentColor" stroke="none"></circle>
+            </svg>
+          </button>
+          <button type="button" class="icon-button" id="btnBulkMenu" data-i18n-title="manager2.bulkActionsTitle" title="Действия с выбранными вкладками">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="5" cy="12" r="1" fill="currentColor"></circle><circle cx="12" cy="12" r="1" fill="currentColor"></circle><circle cx="19" cy="12" r="1" fill="currentColor"></circle>
+            </svg>
+          </button>
+          <button type="button" class="icon-button close" id="btnCloseSelected" data-i18n-title="manager2.closeSelectedTitle" title="Закрыть выбранные вкладки">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="scroll-container" id="scrollContainer">
+      <div class="top-fade" aria-hidden="true"></div>
+      <div class="tabs-card">
+        <div class="empty-state" id="emptyState" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <span id="emptyStateText" data-i18n="manager2.noResults">Ничего не найдено</span>
+        </div>
+
+        <section class="tab-section" id="pinnedSection" hidden>
+          <button type="button" class="section-header" id="pinnedHeader" aria-expanded="true">
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
+            <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h8m-7 0v3.8l-2.8 3.1v1.6h11.6v-1.6L15 8.8V5m-3 8.5V19"></path></svg>
+            <span data-i18n="manager2.pinned">Закреплённые</span>
+            <span class="section-count" id="pinnedCount">0</span>
+          </button>
+          <div class="section-rows" id="pinnedRows"></div>
+        </section>
+
+        <section class="tab-section" id="unpinnedSection" hidden>
+          <button type="button" class="section-header" id="unpinnedHeader" aria-expanded="true">
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
+            <span data-i18n="manager2.currentWindow">Текущее окно</span>
+            <span class="section-count" id="unpinnedCount">0</span>
+          </button>
+          <div class="section-rows" id="unpinnedRows"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="context-layer" id="contextLayer" hidden>
+    <div class="context-menu" id="contextMenu" role="menu">
+      <button type="button" class="menu-item" id="menuPin" role="menuitem">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h8m-7 0v3.8l-2.8 3.1v1.6h11.6v-1.6L15 8.8V5m-3 8.5V19"></path></svg>
+        <span class="menu-label" data-i18n="manager2.pin">Закрепить вкладку</span>
+      </button>
+      <button type="button" class="menu-item" id="menuMute" role="menuitem">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"></path><path d="m16 9 5 6m0-6-5 6"></path></svg>
+        <span class="menu-label" data-i18n="manager2.mute">Отключить звук</span>
+      </button>
+      <button type="button" class="menu-item" id="menuUnload" role="menuitem">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m13 2-8 12h6l-1 8 8-12h-6l1-8Z"></path><path d="M4 4l16 16"></path></svg>
+        <span class="menu-label" data-i18n="manager2.unload">Выгрузить вкладку</span>
+      </button>
+      <div class="menu-separator"></div>
+      <div class="submenu-wrap" id="moveMenuWrap">
+        <button type="button" class="menu-item submenu-trigger" id="menuMove" role="menuitem" aria-haspopup="menu" aria-expanded="false">
+          <span class="menu-main">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"></path></svg>
+            <span class="menu-label" data-i18n="manager2.move">Переместить вкладку</span>
+          </span>
+          <svg class="submenu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
+        </button>
+        <div class="submenu" id="moveSubmenu" role="menu">
+          <button type="button" class="menu-item" id="menuMoveStart" role="menuitem" data-i18n="manager2.toStart">В начало</button>
+          <button type="button" class="menu-item" id="menuMoveEnd" role="menuitem" data-i18n="manager2.toEnd">В конец</button>
+        </div>
+      </div>
+      <div class="menu-separator" id="copySeparator"></div>
+      <button type="button" class="menu-item" id="menuCopy" role="menuitem">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>
+        <span data-i18n="manager2.copyLink">Копировать ссылку</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="tab-url-status" id="tabUrlStatus" dir="ltr" aria-hidden="true" hidden></div>
+
+  <div class="thumbnail-overlay" id="thumbnailOverlay" hidden>
+    <img id="thumbnailImage" alt="">
+    <span id="thumbnailPosition" class="thumbnail-position" hidden></span>
+  </div>
+
+  <div class="random-toast" id="randomToast" hidden>
+    <div class="random-header">
+      <span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"></rect><circle cx="8" cy="8" r="1"></circle><circle cx="16" cy="16" r="1"></circle><circle cx="12" cy="12" r="1"></circle></svg>
+        <span data-i18n="manager2.randomChoice">Случайный выбор</span>
+      </span>
+      <button type="button" id="randomClose" data-i18n-title="manager2.close" title="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+      </button>
+    </div>
+    <button type="button" class="random-tab-button" id="randomTabButton">
+      <span class="random-tab-title" id="randomTabTitle"></span>
+      <span class="random-tab-url" id="randomTabUrl"></span>
+    </button>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <template id="tabRowTemplate">
+    <div class="tab-row" role="row">
+      <div class="thumbnail-marker" aria-hidden="true" hidden></div>
+      <div class="selection-zone" role="checkbox" tabindex="0" aria-checked="false">
+        <span class="checkbox">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m5 12 4 4L19 7"></path></svg>
+        </span>
+      </div>
+      <div class="favicon-wrap">
+        <img class="tab-favicon" alt="" hidden>
+        <span class="favicon-fallback" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"></path></svg>
+        </span>
+        <button type="button" class="sound-toggle" hidden>
+          <svg class="sound-on-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"></path><path d="M15 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"></path></svg>
+          <svg class="sound-off-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true" hidden><path d="M11 5 6 9H3v6h3l5 4V5Z"></path><path d="m16 9 5 6m0-6-5 6"></path></svg>
+        </button>
+      </div>
+      <div class="tab-main" role="button" tabindex="0">
+        <div class="tab-title"></div>
+        <div class="tab-url"></div>
+      </div>
+      <div class="tab-time"></div>
+      <div class="row-actions">
+        <button type="button" class="row-action more-action">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="1" fill="currentColor"></circle><circle cx="12" cy="12" r="1" fill="currentColor"></circle><circle cx="19" cy="12" r="1" fill="currentColor"></circle></svg>
+        </button>
+        <button type="button" class="row-action close-action">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+        </button>
+      </div>
+    </div>
+  </template>
+
+  <script src="../shared/ui.js"></script>
+  <script src="../shared/thumbnail-tabs.js"></script>
+  <script src="manager2.js"></script>
+</body>
+</html>

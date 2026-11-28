@@ -4,7 +4,44 @@
  * generates a CSS selector on click, saves it, and captures immediately.
  */
 
+function getPickerPalette(theme) {
+  const palettes = {
+    dark: {
+      accent: "#4f8ef7",
+      fill: "rgba(79, 142, 247, 0.12)",
+      shadow: "rgba(79, 142, 247, 0.25)",
+      tooltipBackground: "#0f1123",
+      tooltipBorder: "#2d3561",
+      banner: "linear-gradient(135deg, #4f8ef7, #7c4dff)"
+    },
+    light: {
+      accent: "#3a7bd5",
+      fill: "rgba(58, 123, 213, 0.12)",
+      shadow: "rgba(58, 123, 213, 0.25)",
+      tooltipBackground: "#ffffff",
+      tooltipBorder: "#bfd0f5",
+      banner: "linear-gradient(135deg, #3a7bd5, #6200ea)"
+    },
+    mrrobot: {
+      accent: "#b91c1c",
+      fill: "rgba(185, 28, 28, 0.12)",
+      shadow: "rgba(185, 28, 28, 0.28)",
+      tooltipBackground: "#0b0b0b",
+      tooltipBorder: "#4b1111",
+      banner: "linear-gradient(135deg, #7f1d1d, #b91c1c)"
+    }
+  };
+
+  return palettes[theme] || palettes.mrrobot;
+}
+
 (async () => {
+  // Shared only by this extension's content scripts in the current document.
+  const documentToken = globalThis.__VTM_CAPTURE_DOCUMENT_TOKEN ||= (
+    typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("")
+  );
   const shared = globalThis.VTM_UI || {};
   const normalizeLanguage = shared.normalizeLanguage || ((value) => value === "ru" ? "ru" : "en");
   const normalizeTheme = shared.normalizeTheme || ((value) => ["dark", "light", "mrrobot"].includes(value) ? value : "mrrobot");
@@ -30,6 +67,12 @@
       window.__VTM_PICKER_CLEANUP();
     }
   }
+  if (typeof window.__VTM_AREA_PICKER_CLEANUP === "function") {
+    window.__VTM_AREA_PICKER_CLEANUP();
+  }
+
+  let cleanedUp = false;
+  let capturing = false;
 
   window.__VTM_PICKER_ACTIVE = true;
   document.documentElement.setAttribute("data-vtm-picker", "");
@@ -88,25 +131,38 @@
     justify-content:center!important;
     gap:8px!important;
   `;
-  banner.innerHTML = `
-    <span style="font-size:15px">🎯</span>
-    <span>${esc(t("picker.clickElement"))}</span>
-    <span
-      style="
-        margin-left:auto;
-        background:rgba(0,0,0,0.2);
-        border-radius:4px;
-        padding:2px 8px;
-        font-size:11px;
-        cursor:pointer;
-        flex-shrink:0;
-      "
-      id="__vtm_cancel__"
-    >✕ ${esc(t("picker.cancel"))}</span>
-  `;
+  const svgNamespace = "http://www.w3.org/2000/svg";
+  const bannerIcon = document.createElementNS(svgNamespace, "svg");
+  bannerIcon.setAttribute("viewBox", "0 0 24 24");
+  bannerIcon.setAttribute("aria-hidden", "true");
+  bannerIcon.style.cssText = "width:16px!important;height:16px!important;flex:none!important;";
+  const targetIcon = document.createElementNS(svgNamespace, "path");
+  targetIcon.setAttribute("d", "M12 3v4m0 10v4M3 12h4m10 0h4M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0m5 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0");
+  targetIcon.setAttribute("fill", "none");
+  targetIcon.setAttribute("stroke", "currentColor");
+  targetIcon.setAttribute("stroke-width", "1.7");
+  targetIcon.setAttribute("stroke-linecap", "round");
+  bannerIcon.append(targetIcon);
+
+  const bannerText = document.createElement("span");
+  bannerText.textContent = t("picker.clickElement");
+
+  const bannerCancel = document.createElement("span");
+  bannerCancel.id = "__vtm_cancel__";
+  bannerCancel.style.marginLeft = "auto";
+  bannerCancel.style.background = "rgba(0,0,0,0.2)";
+  bannerCancel.style.borderRadius = "4px";
+  bannerCancel.style.padding = "2px 8px";
+  bannerCancel.style.fontSize = "11px";
+  bannerCancel.style.cursor = "pointer";
+  bannerCancel.style.flexShrink = "0";
+  bannerCancel.textContent = t("picker.cancel");
+
+  banner.append(bannerIcon, bannerText, bannerCancel);
   document.documentElement.appendChild(banner);
 
-  document.getElementById("__vtm_cancel__")?.addEventListener("click", (event) => {
+  bannerCancel.addEventListener("click", (event) => {
+    if (event.isTrusted !== true || cleanedUp) return;
     event.stopPropagation();
     cleanup();
   });
@@ -166,7 +222,10 @@
         /^(js-|is-|has-|state-|active|disabled|selected|hover|focus|visible|hidden|open|closed)/i,
         /^(col-|row-|d-|m-|p-|mt-|mb-|ml-|mr-|pt-|pb-|pl-|pr-|px-|py-|mx-|my-|gap-|text-|bg-|border-|rounded-|shadow-|flex|grid|w-|h-|min-|max-)/i,
         /^ng-/,
-        /^v-/
+        /^v-/,
+        /[0-9a-f]{6,}/i,
+        /^[a-zA-Z][\w]*__[\w]+--/,
+        /^_[a-zA-Z0-9]{5,}$/
       ];
 
       return [...node.classList]
@@ -180,8 +239,25 @@
         .slice(0, 3);
     }
 
+    function buildPrecisePath(el) {
+      const path = [];
+      let node = el;
+      while (node && node !== document.documentElement) {
+        const parent = node.parentElement;
+        if (!parent) break;
+        const index = [...parent.children].indexOf(node) + 1;
+        path.unshift(`${node.tagName.toLowerCase()}:nth-child(${index})`);
+        node = parent;
+      }
+      return path.join(" > ");
+    }
+
     const quickSelector = getPartFor(element);
-    if (isUnique(quickSelector)) return quickSelector;
+    if (isUnique(quickSelector)) {
+      try {
+        if (document.querySelector(quickSelector) === element) return quickSelector;
+      } catch {}
+    }
 
     const parts = [];
     let node = element;
@@ -189,14 +265,24 @@
     while (node && node !== document.documentElement) {
       parts.unshift(getPartFor(node));
       const selector = parts.join(" > ");
-      if (isUnique(selector)) return selector;
+      if (isUnique(selector)) {
+        try {
+          if (document.querySelector(selector) === element) return selector;
+        } catch {}
+      }
       node = node.parentElement;
     }
 
-    return parts.join(" > ");
+    const combined = parts.join(" > ");
+    try {
+      if (document.querySelector(combined) === element) return combined;
+    } catch {}
+
+    return buildPrecisePath(element);
   }
 
   function onMouseMove(event) {
+    if (event.isTrusted !== true || cleanedUp || capturing) return;
     const target = event.target;
     if (!target || target === overlay || target === tooltip || target === banner || banner.contains(target)) return;
 
@@ -223,28 +309,32 @@
     tooltip.style.top = `${tooltipY}px`;
   }
 
-  function onMouseOut() {
+  function onMouseOut(event) {
+    if (event.isTrusted !== true || cleanedUp || capturing) return;
     overlay.style.display = "none";
     tooltip.style.display = "none";
   }
 
   async function onClick(event) {
-    if (banner.contains(event.target)) return;
+    if (event.isTrusted !== true || cleanedUp || banner.contains(event.target)) return;
 
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
 
-    const target = event.target;
-    const selector = generateSelector(target);
-    const hostname = window.location.hostname;
+    if (capturing) return;
+    capturing = true;
 
     try {
+      const target = event.target;
+      const selector = generateSelector(target);
+      const hostname = window.location.hostname;
       const response = await browser.runtime.sendMessage({
         type: "SELECTOR_PICKED",
         hostname,
         selector
       });
+      if (cleanedUp) return;
 
       if (!response?.ok) {
         showNotification(
@@ -256,29 +346,34 @@
         return;
       }
 
-      cleanup();
+      hidePicker();
       await new Promise((resolve) => setTimeout(resolve, 400));
+      if (cleanedUp) return;
 
       const element = document.querySelector(selector);
       if (element) {
-        element.scrollIntoView({ behavior: "auto", block: "center", inline: "center" });
-        await new Promise((resolve) => setTimeout(resolve, 300));
-
         const rect = element.getBoundingClientRect();
-        await browser.runtime.sendMessage({
+        if (rect.width <= 0 || rect.height <= 0) throw new Error("Selected element has no visible size");
+
+        const response = await browser.runtime.sendMessage({
           type: "CAPTURE_AND_SAVE",
+          documentToken,
+          source: "manual-element",
           selector,
           hostname,
           url: window.location.href,
           title: document.title || window.location.pathname,
-          rect: {
-            x: Math.round(rect.left),
-            y: Math.round(rect.top),
-            width: Math.round(rect.width),
-            height: Math.round(rect.height),
+          documentRect: {
+            x: rect.left + window.scrollX,
+            y: rect.top + window.scrollY,
+            width: rect.width,
+            height: rect.height,
             dpr: window.devicePixelRatio || 1
           }
         });
+        if (cleanedUp) return;
+        if (!response?.ok) throw new Error(response?.code === "THUMBNAIL_QUOTA"
+          ? t("common.thumbnailQuota") : response?.error || "Capture failed");
       }
 
       const successPalette = theme === "mrrobot"
@@ -287,13 +382,20 @@
 
       showNotification(t("picker.selectedAndSaved"), selector, successPalette);
     } catch (error) {
-      showNotification(error.message, "", { primary: "#7f1d1d", secondary: "#b91c1c" });
+      if (!cleanedUp) {
+        showNotification(error.message, "", { primary: "#7f1d1d", secondary: "#b91c1c" });
+      }
+    } finally {
       cleanup();
     }
   }
 
   function onKeyDown(event) {
+    if (event.isTrusted !== true || cleanedUp) return;
     if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
       cleanup();
     }
   }
@@ -334,75 +436,50 @@
       text-align:center!important;
       animation:__vtm_fi 0.3s ease!important;
     `;
-    notification.innerHTML = `
-      <div>${esc(message)}</div>
-      ${selector ? `<div style="font-size:10px;opacity:0.8;font-family:monospace;margin-top:4px;word-break:break-all">${esc(selector)}</div>` : ""}
-    `;
+
+    const messageLine = document.createElement("div");
+    messageLine.textContent = message;
+    notification.appendChild(messageLine);
+
+    if (selector) {
+      const selectorLine = document.createElement("div");
+      selectorLine.style.fontSize = "10px";
+      selectorLine.style.opacity = "0.8";
+      selectorLine.style.fontFamily = "monospace";
+      selectorLine.style.marginTop = "4px";
+      selectorLine.style.wordBreak = "break-all";
+      selectorLine.textContent = selector;
+      notification.appendChild(selectorLine);
+    }
 
     document.documentElement.appendChild(notification);
     setTimeout(() => notification.remove(), 4000);
   }
 
-  let cleanedUp = false;
-
-  function cleanup() {
-    if (cleanedUp) return;
-    cleanedUp = true;
-
+  function hidePicker() {
+    // Keep Escape and the cleanup hook available until the pending capture settles.
     document.removeEventListener("mousemove", onMouseMove, true);
     document.removeEventListener("mouseout", onMouseOut, true);
     document.removeEventListener("click", onClick, true);
-    document.removeEventListener("keydown", onKeyDown, true);
 
     try { overlay.remove(); } catch {}
     try { tooltip.remove(); } catch {}
     try { banner.remove(); } catch {}
 
     document.documentElement.removeAttribute("data-vtm-picker");
-    window.__VTM_PICKER_ACTIVE = false;
-    window.__VTM_PICKER_CLEANUP = null;
+  }
+
+  function cleanup() {
+    if (cleanedUp) return;
+    cleanedUp = true;
+    hidePicker();
+    document.removeEventListener("keydown", onKeyDown, true);
+
+    if (window.__VTM_PICKER_CLEANUP === cleanup) {
+      window.__VTM_PICKER_ACTIVE = false;
+      window.__VTM_PICKER_CLEANUP = null;
+    }
   }
 
   window.__VTM_PICKER_CLEANUP = cleanup;
 })();
-
-function getPickerPalette(theme) {
-  const palettes = {
-    dark: {
-      accent: "#4f8ef7",
-      fill: "rgba(79, 142, 247, 0.12)",
-      shadow: "rgba(79, 142, 247, 0.25)",
-      tooltipBackground: "#0f1123",
-      tooltipBorder: "#2d3561",
-      banner: "linear-gradient(135deg, #4f8ef7, #7c4dff)"
-    },
-    light: {
-      accent: "#3a7bd5",
-      fill: "rgba(58, 123, 213, 0.12)",
-      shadow: "rgba(58, 123, 213, 0.25)",
-      tooltipBackground: "#ffffff",
-      tooltipBorder: "#bfd0f5",
-      banner: "linear-gradient(135deg, #3a7bd5, #6200ea)"
-    },
-    mrrobot: {
-      accent: "#b91c1c",
-      fill: "rgba(185, 28, 28, 0.12)",
-      shadow: "rgba(185, 28, 28, 0.28)",
-      tooltipBackground: "#0b0b0b",
-      tooltipBorder: "#4b1111",
-      banner: "linear-gradient(135deg, #7f1d1d, #b91c1c)"
-    }
-  };
-
-  return palettes[theme] || palettes.mrrobot;
-}
-
-function esc(value) {
-  return String(value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-void 0;

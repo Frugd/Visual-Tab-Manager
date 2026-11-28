@@ -19,8 +19,10 @@ const dom = {
   tabsCountRow: document.getElementById("tabsCountRow"),
   tabsCount: document.getElementById("tabsCount"),
   btnPicker: document.getElementById("btnPicker"),
+  btnArea: document.getElementById("btnArea"),
   btnCapture: document.getElementById("btnCapture"),
   btnManager: document.getElementById("btnManager"),
+  btnManager2: document.getElementById("btnManager2"),
   btnSettings: document.getElementById("btnSettings"),
   btnClear: document.getElementById("btnClear"),
   toast: document.getElementById("toast"),
@@ -36,6 +38,8 @@ async function init() {
 
     applyLocale();
     applyTheme();
+    dom.modeWindow.checked = settings.managerMode === "window";
+    dom.modeTab.checked = !dom.modeWindow.checked;
 
     const tabs = await browser.tabs.query({ active: true, currentWindow: true });
     state.currentTab = tabs[0] || null;
@@ -64,18 +68,21 @@ async function init() {
     if (selectorResponse?.ok && selectorResponse.selector) {
       showHasSelector(selectorResponse.selector);
 
-      browser.tabs.sendMessage(state.currentTab.id, { type: "CAPTURE_NOW", source: "auto" })
-        .catch(async () => {
-          try {
-            await browser.scripting.executeScript({
-              target: { tabId: state.currentTab.id },
-              files: ["content/content-autocapture.js"]
-            });
-            await browser.tabs.sendMessage(state.currentTab.id, { type: "CAPTURE_NOW", source: "auto" });
-          } catch {
-            // Ignore background capture warmup failures in the popup.
-          }
-        });
+      if (settings.autoCaptureEnabled && !state.currentTab.incognito) {
+        browser.tabs.sendMessage(state.currentTab.id, { type: "CAPTURE_NOW", source: "auto" })
+          .catch(async () => {
+            try {
+              await browser.runtime.sendMessage({
+                type: "INJECT_AUTOCAPTURE",
+                tabId: state.currentTab.id
+              });
+              await new Promise(resolve => setTimeout(resolve, 150));
+              await browser.tabs.sendMessage(state.currentTab.id, { type: "CAPTURE_NOW", source: "auto" });
+            } catch {
+              // Ignore background capture warmup failures in the popup.
+            }
+          });
+      }
     } else {
       showNoSelector();
     }
@@ -90,11 +97,6 @@ async function init() {
       dom.tabsCount.textContent = String(tabsResponse.tabs.length);
     }
 
-    if (settings.managerMode === "window") {
-      dom.modeWindow.checked = true;
-    } else {
-      dom.modeTab.checked = true;
-    }
   } catch (error) {
     console.error("[VTM Popup] Init error:", error);
     toast(t("common.errorPrefix") + error.message, "error");
@@ -144,14 +146,20 @@ function showNoSelector() {
 
 function setCaptureButtonLoading(isLoading) {
   dom.btnCapture.disabled = isLoading;
-  dom.btnCapture.innerHTML = isLoading
-    ? `<span class="loader"></span> ${escapeHtml(t("popup.captureInProgress"))}`
-    : `<span class="btn-icon">📸</span><span>${escapeHtml(t("popup.captureNow"))}</span>`;
+  dom.btnCapture.querySelector(".capture-icon").toggleAttribute("hidden", isLoading);
+  dom.btnCapture.querySelector(".loader").hidden = !isLoading;
+  dom.btnCapture.querySelector(".capture-label").textContent =
+    t(isLoading ? "popup.captureInProgress" : "popup.captureNow");
 }
 
 dom.btnPicker.addEventListener("click", async () => {
   if (!state.currentTab || !state.currentHostname) {
     toast(t("popup.noActiveTab"), "error");
+    return;
+  }
+
+  if (state.currentTab.incognito) {
+    toast(t("popup.privateCaptureDisabled"), "warning");
     return;
   }
 
@@ -161,20 +169,58 @@ dom.btnPicker.addEventListener("click", async () => {
   }
 
   try {
-    await browser.runtime.sendMessage({
+    const response = await browser.runtime.sendMessage({
       type: "ACTIVATE_PICKER",
       tabId: state.currentTab.id
     });
+    if (!response?.ok) throw new Error(response?.error || "unknown");
+    window.close();
   } catch (error) {
     console.error("[VTM Popup] Picker error:", error);
+    toast(t("common.errorPrefix") + error.message, "error");
+  }
+});
+
+dom.btnArea.addEventListener("click", async () => {
+  if (!state.currentTab || !state.currentHostname) {
+    toast(t("popup.noActiveTab"), "error");
+    return;
   }
 
-  window.close();
+  if (state.currentTab.incognito) {
+    toast(t("popup.privateCaptureDisabled"), "warning");
+    return;
+  }
+
+  if (!state.currentTab.url.startsWith("http://") && !state.currentTab.url.startsWith("https://")) {
+    toast(t("popup.httpOnly"), "warning");
+    return;
+  }
+
+  try {
+    const response = await browser.runtime.sendMessage({
+      type: "ACTIVATE_AREA_PICKER",
+      tabId: state.currentTab.id
+    });
+    if (!response?.ok) throw new Error(response?.error || "unknown");
+    window.close();
+  } catch (error) {
+    console.error("[VTM Popup] Area picker error:", error);
+    toast(t("common.errorPrefix") + error.message, "error");
+  }
 });
 
 dom.btnManager.addEventListener("click", async () => {
-  const params = state.currentHostname ? `host=${encodeURIComponent(state.currentHostname)}` : "";
-  await browser.runtime.sendMessage({ type: "OPEN_MANAGER", params });
+  await browser.runtime.sendMessage({ type: "OPEN_MANAGER", params: "" });
+  window.close();
+});
+
+dom.btnManager2.addEventListener("click", async () => {
+  await browser.runtime.sendMessage({
+    type: "OPEN_MANAGER2",
+    params: "",
+    openerWindowId: state.currentTab?.windowId ?? null
+  });
   window.close();
 });
 
@@ -206,6 +252,11 @@ dom.btnCapture.addEventListener("click", async () => {
     return;
   }
 
+  if (state.currentTab.incognito) {
+    toast(t("popup.privateCaptureDisabled"), "warning");
+    return;
+  }
+
   setCaptureButtonLoading(true);
 
   try {
@@ -217,10 +268,15 @@ dom.btnCapture.addEventListener("click", async () => {
         source: "manual"
       });
     } catch {
-      await browser.scripting.executeScript({
-        target: { tabId: state.currentTab.id },
-        files: ["content/content-autocapture.js"]
+      // Content script not injected — ask background to inject it
+      await browser.runtime.sendMessage({
+        type: "INJECT_AUTOCAPTURE",
+        tabId: state.currentTab.id
       });
+
+      // Wait for the script to initialize before retrying
+      await new Promise(resolve => setTimeout(resolve, 150));
+
       result = await browser.tabs.sendMessage(state.currentTab.id, {
         type: "CAPTURE_NOW",
         source: "manual"
@@ -228,9 +284,9 @@ dom.btnCapture.addEventListener("click", async () => {
     }
 
     if (result?.ok) {
-      toast(t("popup.captureSaved"));
+      window.close();
     } else {
-      toast(t("popup.captureFailed"), "warning");
+      toast(t(result?.code === "THUMBNAIL_QUOTA" ? "common.thumbnailQuota" : "popup.captureFailed"), "warning");
     }
   } catch (error) {
     toast(t("common.errorPrefix") + error.message, "error");
@@ -264,14 +320,6 @@ function toast(message, type = "") {
   dom.toast.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => dom.toast.classList.remove("show"), 2800);
-}
-
-function escapeHtml(value) {
-  return String(value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }
 
 init();

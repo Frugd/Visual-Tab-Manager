@@ -14,77 +14,129 @@
     return !window.location.href.includes("moz-extension://");
   }
 
-  if (!isValidPage()) return;
+  if (!isValidPage() || globalThis.__VTM_AUTOCAPTURE_LOADED) return;
+  globalThis.__VTM_AUTOCAPTURE_LOADED = true;
 
+  // Shared only by this extension's content scripts in the current document.
+  const documentToken = globalThis.__VTM_CAPTURE_DOCUMENT_TOKEN ||= (
+    typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("")
+  );
   const hostname = window.location.hostname;
-  let lastCapture = 0;
   let cooldownMs = 100;
   let autoCaptureEnabled = false;
+  let backgroundCaptureEnabled = false;
   let captureInProgress = false;
-  let lastCapturedFingerprint = "";
-  let lastObservedPageKey = "";
+  let nextAutoAttemptAfterQuota = 0;
+  let nextAutoCheckAt = 0;
+  let lastCheckedUrl = "";
+  let theme = "mrrobot";
+  let language = "en";
+  let captureIntervalId = null;
 
-  function getPageKey() {
-    return `${window.location.href}|${document.title}`;
+  const normalizeLanguage = globalThis.VTM_UI?.normalizeLanguage
+    || ((value) => value === "ru" ? "ru" : "en");
+
+  const normalizeTheme = globalThis.VTM_UI?.normalizeTheme
+    || ((value) => ["dark", "light", "mrrobot"].includes(value) ? value : "mrrobot");
+
+  function getCaptureSavedMessage() {
+    return language === "ru" ? "Миниатюра сохранена" : "Thumbnail saved";
   }
 
-  function getVisibleRect(element) {
-    const rect = element.getBoundingClientRect();
-    const left = Math.max(0, rect.left);
-    const top = Math.max(0, rect.top);
-    const right = Math.min(window.innerWidth, rect.right);
-    const bottom = Math.min(window.innerHeight, rect.bottom);
-    const width = right - left;
-    const height = bottom - top;
+  function getNotificationPalette() {
+    if (theme === "mrrobot") {
+      return { primary: "#7f1d1d", secondary: "#b91c1c" };
+    }
 
-    if (width < 10 || height < 10) return null;
+    return { primary: "#2e7d32", secondary: "#4caf50" };
+  }
+
+  function showPageNotification(message) {
+    const existing = document.getElementById("__vtm_capture_notice__");
+    if (existing) existing.remove();
+
+    if (!document.getElementById("__vtm_capture_notice_style__")) {
+      const style = document.createElement("style");
+      style.id = "__vtm_capture_notice_style__";
+      style.textContent = `
+        @keyframes __vtm_capture_notice_in {
+          from { opacity: 0; transform: translateX(-50%) translateY(-8px); }
+          to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    const colors = getNotificationPalette();
+    const notification = document.createElement("div");
+    notification.id = "__vtm_capture_notice__";
+    notification.style.cssText = `
+      position:fixed!important;
+      top:50px!important;
+      left:50%!important;
+      transform:translateX(-50%)!important;
+      z-index:2147483647!important;
+      background:linear-gradient(135deg, ${colors.primary}, ${colors.secondary})!important;
+      color:#ffffff!important;
+      font:600 13px/1.5 'Segoe UI',system-ui,sans-serif!important;
+      padding:12px 20px!important;
+      border-radius:10px!important;
+      box-shadow:0 4px 20px rgba(0,0,0,0.4)!important;
+      max-width:480px!important;
+      text-align:center!important;
+      animation:__vtm_capture_notice_in 0.3s ease!important;
+    `;
+    notification.textContent = message;
+
+    document.documentElement.appendChild(notification);
+    setTimeout(() => notification.remove(), 4000);
+  }
+
+  function getDocumentRect(element) {
+    const rect = element.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return null;
 
     return {
-      x: Math.round(left),
-      y: Math.round(top),
-      width: Math.round(width),
-      height: Math.round(height)
+      x: rect.left + window.scrollX,
+      y: rect.top + window.scrollY,
+      width: rect.width,
+      height: rect.height
     };
   }
 
-  function buildCaptureFingerprint({ url, title, selector, matchingRules, captureRect }) {
-    const keywordKey = matchingRules
-      .map(rule => String(rule.keyword || "").toLowerCase())
-      .sort()
-      .join(",");
-
-    const rectKey = captureRect
-      ? [captureRect.x, captureRect.y, captureRect.width, captureRect.height].join(":")
-      : "none";
-
-    return [url, title, selector || "", keywordKey, rectKey].join("|");
-  }
-
-  async function hasSavedThumbnail(url, title) {
+  async function tryCapture(source = "auto") {
+    const url = window.location.href;
+    const now = performance.now();
+    if (source === "auto") {
+      if (!autoCaptureEnabled || (document.visibilityState !== "visible" && !backgroundCaptureEnabled)) {
+        return { ok: true, skipped: true, reason: "auto-disabled" };
+      }
+      if (now < nextAutoAttemptAfterQuota) return { ok: true, skipped: true, reason: "storage-full" };
+      if (url === lastCheckedUrl && now < nextAutoCheckAt) return { ok: true, skipped: true, reason: "scheduled" };
+    }
+    if (captureInProgress) {
+      return { ok: false, skipped: true, reason: "in-progress" };
+    }
+    captureInProgress = true;
+    if (source === "auto") {
+      // Retry a missing target or a transient failure without polling rules every tick.
+      lastCheckedUrl = url;
+      nextAutoCheckAt = now + Math.max(10_000, cooldownMs);
+    }
     try {
-      const response = await browser.runtime.sendMessage({
-        type: "GET_THUMBNAIL",
-        url
-      });
-
-      return Boolean(
-        response?.ok &&
-        response.thumbnail?.dataUrl &&
-        (response.thumbnail.title || "") === title
-      );
-    } catch {
-      return false;
+      return await capturePage(url, source);
+    } finally {
+      captureInProgress = false;
     }
   }
 
-  async function tryCapture(force = false, source = "auto") {
-    if (captureInProgress) return;
-
-    const url = window.location.href;
+  async function capturePage(url, source) {
     const title = document.title || window.location.pathname || url;
 
     let selector = null;
-    let matchingRules = [];
+    let ruleMatched = false;
     let hasRules = false;
 
     try {
@@ -95,12 +147,13 @@
         url
       });
 
-      if (rulesResponse?.ok) {
-        matchingRules = Array.isArray(rulesResponse.matching) ? rulesResponse.matching : [];
-        hasRules = Boolean(rulesResponse.hasRules);
+      if (!rulesResponse?.ok) {
+        return { ok: false, skipped: true, reason: "rules-unavailable", error: rulesResponse?.error };
       }
+      ruleMatched = rulesResponse.ruleMatched === true;
+      hasRules = Boolean(rulesResponse.hasRules);
     } catch {
-      // Ignore and continue: selector-only capture still may apply.
+      return { ok: false, skipped: true, reason: "rules-unavailable" };
     }
 
     try {
@@ -109,130 +162,149 @@
         hostname
       });
 
-      if (selectorResponse?.ok && selectorResponse.selector) {
-        selector = selectorResponse.selector;
+      if (!selectorResponse?.ok) {
+        return { ok: false, skipped: true, reason: "selector-unavailable", error: selectorResponse?.error };
       }
+      selector = selectorResponse.selector || null;
     } catch {
-      return;
+      return { ok: false, skipped: true, reason: "selector-unavailable" };
     }
 
-    const ruleMatched = matchingRules.length > 0;
     const canUseSelector = Boolean(selector) && (!hasRules || ruleMatched);
     const allowViewportCapture = !selector && ruleMatched;
 
-    if (!canUseSelector && !allowViewportCapture) return;
+    if (!canUseSelector && !allowViewportCapture) {
+      return { ok: false, skipped: true, reason: "no-target" };
+    }
 
     let captureRect = null;
 
     if (canUseSelector) {
       try {
-        const element = document.querySelector(selector);
+        const element = selector.length < 500 ? document.querySelector(selector) : null;
         if (element) {
-          captureRect = getVisibleRect(element);
+          captureRect = getDocumentRect(element);
         }
       } catch {
-        return;
+        return { ok: false, skipped: true, reason: "selector-query-failed" };
       }
     }
 
     if (!captureRect && allowViewportCapture) {
       captureRect = {
-        x: 0,
-        y: 0,
+        x: window.scrollX,
+        y: window.scrollY,
         width: window.innerWidth,
         height: window.innerHeight
       };
     }
 
-    if (!captureRect) return;
-
-    const fingerprint = buildCaptureFingerprint({
-      url,
-      title,
-      selector: canUseSelector ? selector : "",
-      matchingRules,
-      captureRect
-    });
-
-    if (!force && fingerprint === lastCapturedFingerprint) return;
-
-    if (!force && await hasSavedThumbnail(url, title)) {
-      lastCapturedFingerprint = fingerprint;
-      return;
+    if (!captureRect) {
+      return { ok: false, skipped: true, reason: "no-rect" };
     }
 
     const notification = document.getElementById("__vtm_notification__");
     if (notification) notification.style.display = "none";
 
-    captureInProgress = true;
-
     try {
       const response = await browser.runtime.sendMessage({
         type: "CAPTURE_AND_SAVE",
+        documentToken,
         source,
         selector: canUseSelector ? selector : "",
         hostname,
         url,
         title,
-        rect: {
+        documentRect: {
           ...captureRect,
           dpr: window.devicePixelRatio || 1
         }
       });
 
       if (response?.ok) {
-        lastCapturedFingerprint = fingerprint;
+        nextAutoAttemptAfterQuota = 0;
+        if (Number.isFinite(response.refreshAfterMs) && response.refreshAfterMs > 0) {
+          lastCheckedUrl = url;
+          nextAutoCheckAt = performance.now() + response.refreshAfterMs;
+        }
+        if (source === "manual" && !response.skipped) {
+          showPageNotification(getCaptureSavedMessage());
+        }
+        return { ok: true, skipped: Boolean(response.skipped), reason: response.reason || null };
       }
+
+      if (response?.code === "THUMBNAIL_QUOTA") {
+        // A full archive should not trigger a new screenshot every polling cycle.
+        nextAutoAttemptAfterQuota = performance.now() + 60_000;
+      }
+      return { ok: false, error: response?.error || "capture-failed", code: response?.code };
     } catch (err) {
       console.error("[VTM] Capture error:", err.message);
-    } finally {
-      captureInProgress = false;
+      return { ok: false, error: err.message };
+    }
+  }
+
+  function applyRuntimeSettings(settings = {}) {
+    cooldownMs = parseInt(settings.captureDelay, 10) || 100;
+    autoCaptureEnabled = settings.autoCaptureEnabled === true;
+    backgroundCaptureEnabled = settings.backgroundCaptureEnabled === true;
+    theme = normalizeTheme(settings.theme);
+    language = normalizeLanguage(settings.language);
+
+    if (autoCaptureEnabled) {
+      startCaptureInterval();
+      if (document.visibilityState === "visible" || backgroundCaptureEnabled) {
+        setTimeout(triggerCapture, 500);
+      }
+    } else {
+      stopCaptureInterval();
     }
   }
 
   browser.runtime.sendMessage({ type: "GET_SETTINGS" })
     .then(response => {
-      if (response?.ok) {
-        cooldownMs = parseInt(response.settings?.captureDelay, 10) || 100;
-        autoCaptureEnabled = response.settings?.autoCaptureEnabled === true;
-      }
+      if (response?.ok) applyRuntimeSettings(response.settings);
     })
     .catch(() => {});
 
-  function triggerCapture(force = false) {
-    if (!autoCaptureEnabled && !force) return;
-    if (document.visibilityState !== "visible") return;
-
-    const pageKey = getPageKey();
-    if (pageKey !== lastObservedPageKey) {
-      lastObservedPageKey = pageKey;
-      lastCapturedFingerprint = "";
-      lastCapture = 0;
+  browser.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName === "sync") {
+      // A newly configured selector or rule can make a previously ineligible page ready.
+      lastCheckedUrl = "";
+      return;
     }
+    if (areaName !== "local" || !changes.vtm_runtime_settings) return;
+    applyRuntimeSettings(changes.vtm_runtime_settings.newValue || {});
+  });
 
-    const now = Date.now();
-    if (!force && (now - lastCapture) < cooldownMs) return;
-
-    lastCapture = now;
-    void tryCapture(force, "auto");
+  function triggerCapture() {
+    void tryCapture("auto");
   }
 
   browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg.type === "CAPTURE_NOW") {
       const source = msg.source === "manual" ? "manual" : "auto";
-      tryCapture(source === "manual", source).then(() => sendResponse({ ok: true }));
+      tryCapture(source).then((result) => {
+        sendResponse(result?.ok ? result : { ok: false, error: result?.error || "capture-failed", code: result?.code });
+      });
       return true;
     }
   });
 
-  document.addEventListener("visibilitychange", () => triggerCapture(false));
-  window.addEventListener("pageshow", () => triggerCapture(false));
-  window.addEventListener("popstate", () => triggerCapture(false));
-  window.addEventListener("hashchange", () => triggerCapture(false));
+  document.addEventListener("visibilitychange", triggerCapture);
+  window.addEventListener("pageshow", triggerCapture);
+  window.addEventListener("popstate", triggerCapture);
+  window.addEventListener("hashchange", triggerCapture);
 
-  setInterval(() => triggerCapture(false), 2000);
+  function startCaptureInterval() {
+    if (captureIntervalId) return;
+    captureIntervalId = setInterval(triggerCapture, 2000);
+  }
 
-  if (document.visibilityState === "visible") {
-    setTimeout(() => triggerCapture(false), 500);
+  function stopCaptureInterval() {
+    if (captureIntervalId) {
+      clearInterval(captureIntervalId);
+      captureIntervalId = null;
+    }
   }
 })();

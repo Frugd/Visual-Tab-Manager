@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VTM</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body class="mrrobot">
+
+  <!-- Header -->
+  <div class="header">
+    <svg class="header-logo" aria-hidden="true"><use href="../shared/icons.svg#vtm"/></svg>
+    <h1 data-i18n="brand.short">VTM</h1>
+  </div>
+
+  <!-- Domain status -->
+  <div class="domain-card" id="domainCard">
+    <div class="domain-row">
+      <span class="status-dot" id="statusDot"></span>
+      <span class="domain-name" id="domainName" data-i18n="popup.loading">Loading…</span>
+    </div>
+    <div class="selector-row">
+      <div class="selector-preview" id="selectorPreview"></div>
+      <button class="btn btn-icon-only" id="btnClear" type="button" style="display:none" data-i18n-title="popup.reset" data-i18n-aria-label="popup.reset" title="Reset" aria-label="Reset">
+        <svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#trash"/></svg>
+      </button>
+    </div>
+    <div class="no-selector" id="noSelectorText" data-i18n="popup.selectorNotSet">No selector configured</div>
+  </div>
+
+  <!-- Tabs count -->
+  <div class="tabs-count" id="tabsCountRow">
+    <span data-i18n="popup.tabsOnSite">Tabs on this site:</span> <strong id="tabsCount">0</strong>
+  </div>
+
+  <!-- Capture controls -->
+  <div class="capture-actions">
+    <button class="btn btn-primary" id="btnPicker">
+      <svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#pointer"/></svg>
+      <span id="btnPickerLabel" data-i18n="popup.pickElement">Pick element</span>
+    </button>
+    <button class="btn btn-secondary" id="btnArea">
+      <svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#crop"/></svg>
+      <span data-i18n="popup.captureArea">Capture area</span>
+    </button>
+    <button class="btn btn-secondary" id="btnCapture" style="display:none">
+      <svg class="ui-icon capture-icon" aria-hidden="true"><use href="../shared/icons.svg#camera"/></svg>
+      <span class="loader" hidden></span>
+      <span class="capture-label" data-i18n="popup.captureNow">Capture now</span>
+    </button>
+  </div>
+
+  <!-- Manager controls -->
+  <div class="manager-actions">
+    <button class="btn btn-secondary" id="btnManager2">
+      <svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#tabs"/></svg>
+      <span data-i18n="popup.manager2">VTM2</span>
+    </button>
+    <button class="btn btn-secondary" id="btnManager">
+      <svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#grid"/></svg>
+      <span data-i18n="popup.manager">Manager</span>
+    </button>
+    <button class="btn btn-secondary" id="btnSettings">
+      <svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#sliders"/></svg>
+      <span data-i18n="popup.settings">Settings</span>
+    </button>
+  </div>
+
+  <div class="mode-card" role="group" aria-labelledby="managerModeLabel">
+    <span class="mode-label" id="managerModeLabel" data-i18n="popup.openManagerMode">Open in</span>
+    <div class="mode-options">
+      <label class="mode-option" id="modeTab">
+        <input type="radio" name="managerMode" value="tab">
+        <span class="mode-btn"><svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#tabs"/></svg><span data-i18n="popup.modeTab">Tab</span></span>
+      </label>
+      <label class="mode-option" id="modeWindow">
+        <input type="radio" name="managerMode" value="window">
+        <span class="mode-btn"><svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#window"/></svg><span data-i18n="popup.modeWindow">Window</span></span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script src="../shared/ui.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

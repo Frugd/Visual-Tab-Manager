@@ -1,40 +1,22 @@
-# Privacy Policy
+# Visual Tab Manager privacy policy
 
-Last updated: 2026-04-06
+Visual Tab Manager 1.2.0 stores data in your Firefox profile. It has no analytics and sends no data to a VTM server.
 
-## Summary
+## What VTM stores
 
-Visual Tab Manager stores visual tab previews and user settings inside the browser so you can switch tabs using captured page elements. The extension does not include analytics, ads, remote databases, or third-party tracking.
+- **IndexedDB** holds your preview images and the associated page address, title, capture time and information used to restore the tab.
+- **Local extension storage** holds domain selectors, capture rules, appearance, keyboard and other preferences. When upgrading from an earlier version, VTM reads its existing Firefox Sync configuration once and saves a local copy. VTM 1.2.0 writes domain configuration locally. Earlier values may still exist in Firefox Sync.
+- **JSON backup** is a file you create and save yourself. It contains snapshot images, tab addresses, rules and settings. Anyone you give the file to can read its contents.
 
-## What The Extension Stores
+New previews are blocked in private browsing. Older snapshots may contain data saved by earlier releases. You can remove saved previews in the archive or clear the archive in settings.
 
-- Captured preview thumbnails for tabs
-- The tab URL, hostname, title, and capture timestamp associated with each thumbnail
-- Domain-specific CSS selectors and optional title keywords used to decide what to capture
-- Runtime settings such as theme, language, manager mode, capture delay, and auto-capture preference
+## Firefox permissions
 
-## Where Data Is Stored
+- `tabs` gives VTM access to the tab list and the information it needs to display, switch or restore tabs.
+- `activeTab` and `scripting` let VTM interact with the current tab when you request a capture and run the selection interface.
+- `storage` saves rules, preferences and other extension data.
+- `alarms` enables archive retention checks when the manager is closed.
+- Optional site access enables automatic capture and page-level shortcuts on eligible pages. VTM asks when you enable a feature that needs this access.
+- Optional `cookies` access lets Firefox open a restored tab in its original container when available. VTM uses the permission for the container ID.
 
-- `IndexedDB`: captured thumbnails and related tab metadata
-- `browser.storage.sync`: per-domain selectors and keyword rules
-- `browser.storage.local`: runtime settings
-
-If Firefox Sync is enabled in your browser profile, data kept in `browser.storage.sync` may be synchronized by Firefox between your own signed-in browsers.
-
-## Permissions
-
-The extension requests these permissions:
-
-- `tabs`: read and focus tabs
-- `scripting`: inject content scripts for picking and capturing elements
-- `storage`: save selectors, rules, thumbnails, and settings
-- `activeTab`: interact with the current tab after user action
-- Optional host access for `<all_urls>`: enables automatic capture on supported pages
-
-## Data Sharing
-
-Visual Tab Manager does not send captured thumbnails or browsing metadata to the developer. Data remains in your browser unless your browser itself synchronizes `browser.storage.sync` as part of Firefox Sync.
-
-## Contact
-
-If you publish this repository publicly, replace this section with your preferred support or contact channel.
+You can revoke optional permissions in Firefox's Add-ons Manager. For support, see the [VTM repository](https://github.com/Frugd/Visual-Tab-Manager).

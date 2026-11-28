@@ -11,33 +11,35 @@
   <!-- Header -->
   <header class="app-header">
     <div class="header-left">
-      <div class="logo">
-        <svg width="22" height="22" viewBox="0 0 16 16" fill="none">
-          <rect x="1" y="1" width="6" height="6" rx="1.2" fill="#fff" opacity="0.9"/>
-          <rect x="9" y="1" width="6" height="6" rx="1.2" fill="#fff" opacity="0.65"/>
-          <rect x="1" y="9" width="6" height="6" rx="1.2" fill="#fff" opacity="0.65"/>
-          <rect x="9" y="9" width="6" height="6" rx="1.2" fill="#fff" opacity="0.4"/>
-        </svg>
-      </div>
-      <div class="header-info">
-        <h1 data-i18n="brand.short">VTM</h1>
-        <p id="headerSubtitle" data-i18n="brand.subtitle">Visual tab manager</p>
-      </div>
+      <svg class="logo" aria-hidden="true"><use href="../shared/icons.svg#vtm"/></svg>
+      <h1 data-i18n="brand.short">VTM</h1>
     </div>
-    <div class="header-right">
-      <button class="btn-icon-only" id="btnThemeToggle" data-i18n-title="manager.themeToggleTitle" title="Switch theme">🌙</button>
+    <nav class="tabs-nav">
+      <button class="nav-tab" data-tab="vtm2" type="button">
+        <svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#tabs"/></svg> <span>VTM2</span>
+      </button>
+      <button class="nav-tab active" data-tab="manager" type="button">
+        <svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#grid"/></svg> <span data-i18n="manager.managerTab">Manager</span>
+      </button>
+      <button class="nav-tab" data-tab="settings" type="button">
+        <svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#sliders"/></svg> <span data-i18n="manager.settingsTab">Settings</span>
+      </button>
+    </nav>
+    <div class="header-theme" role="radiogroup" data-i18n-aria-label="manager.theme" aria-label="Theme">
+      <label class="theme-option" data-i18n-title="manager.themeLight" title="Light">
+        <input type="radio" name="theme" value="light" data-i18n-aria-label="manager.themeLight" aria-label="Light">
+        <span class="theme-icon"><svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#sun"/></svg></span>
+      </label>
+      <label class="theme-option" data-i18n-title="manager.themeDark" title="Dark">
+        <input type="radio" name="theme" value="dark" data-i18n-aria-label="manager.themeDark" aria-label="Dark">
+        <span class="theme-icon"><svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#moon"/></svg></span>
+      </label>
+      <label class="theme-option" data-i18n-title="manager.themeMrRobot" title="Mr. Robot">
+        <input type="radio" name="theme" value="mrrobot" checked data-i18n-aria-label="manager.themeMrRobot" aria-label="Mr. Robot">
+        <span class="theme-icon"><svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#terminal"/></svg></span>
+      </label>
     </div>
   </header>
-
-  <!-- Navigation Tabs -->
-  <nav class="tabs-nav">
-    <button class="nav-tab active" data-tab="manager">
-      <span>🗂️</span> <span data-i18n="manager.managerTab">Manager</span>
-    </button>
-    <button class="nav-tab" data-tab="settings">
-      <span>⚙️</span> <span data-i18n="manager.settingsTab">Settings</span>
-    </button>
-  </nav>
 
   <!-- ═══ TAB: MANAGER ═══ -->
   <div class="tab-content active" id="tab-manager">
@@ -54,9 +56,9 @@
           </div>
         </div>
         <div class="search-wrap">
-          <span class="search-icon">🔍</span>
+          <svg class="ui-icon search-icon" aria-hidden="true"><use href="../shared/icons.svg#search"/></svg>
           <input type="text" id="searchInput" data-i18n-placeholder="manager.searchPlaceholder" placeholder="Search by title…" autocomplete="off">
-          <button class="search-clear" id="searchClear" style="display:none">✕</button>
+          <button class="search-clear" id="searchClear" style="display:none" data-i18n-aria-label="manager.clearSearch" aria-label="Clear search"><svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#close"/></svg></button>
         </div>
       </div>
       <div class="control-right">
@@ -64,11 +66,11 @@
           <span id="tabsVisible">0</span>/<span id="tabsTotal">0</span> <span id="tabsCounterSuffix" data-i18n="manager.records">items</span>
         </div>
         <button class="btn btn-secondary" id="btnRefresh" data-i18n-title="manager.refresh" title="Refresh">
-          <span class="btn-icon">🔄</span>
+          <svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#refresh"/></svg>
           <span class="btn-label" data-i18n="manager.refresh">Refresh</span>
         </button>
         <button class="btn btn-danger" id="btnClearThumbs" data-i18n-title="manager.clear" title="Clear">
-          <span class="btn-icon">🗑️</span>
+          <svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#trash"/></svg>
           <span class="btn-label" data-i18n="manager.clear">Clear</span>
         </button>
       </div>
@@ -76,7 +78,7 @@
 
     <!-- Empty states -->
     <div class="empty-state" id="emptyState">
-      <div class="empty-icon">🎯</div>
+      <svg class="empty-icon" aria-hidden="true"><use href="../shared/icons.svg#target"/></svg>
       <h2 data-i18n="manager.getStarted">Get started</h2>
       <p data-i18n="manager.getStartedDescription">Open tabs, pick an element to capture, and navigate visually.</p>
       <div class="empty-steps">
@@ -87,7 +89,7 @@
     </div>
 
     <div class="empty-state" id="noTabsState" style="display:none">
-      <div class="empty-icon">🗂️</div>
+      <svg class="empty-icon" aria-hidden="true"><use href="../shared/icons.svg#grid"/></svg>
       <h2 data-i18n="manager.noItems">No items</h2>
       <p><span data-i18n="manager.noThumbnailsFor">No thumbnails for</span> <strong id="noTabsDomain"></strong></p>
     </div>
@@ -103,6 +105,8 @@
     </div>
   </div>
 
+  <div class="tab-content" id="tab-vtm2"></div>
+
   <!-- ═══ TAB: SETTINGS ═══ -->
   <div class="tab-content" id="tab-settings">
     <div class="settings-container" id="settingsContainer">
@@ -111,7 +115,7 @@
       <section class="settings-section" id="sectionSelectors">
         <div class="section-header">
           <div>
-            <h2 class="section-title">⚙️ <span data-i18n="manager.domainSettings">Domain settings</span></h2>
+            <h2 class="section-title"><svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#sliders"/></svg> <span data-i18n="manager.domainSettings">Domain settings</span></h2>
             <p class="section-desc" data-i18n="manager.domainSettingsDescription">CSS selectors and title keywords used for thumbnail captures.</p>
           </div>
 
@@ -134,7 +138,7 @@
             </div>
             <div class="form-group">
               <label>&nbsp;</label>
-              <button class="btn btn-primary" id="btnSaveSelector">💾 <span data-i18n="manager.save">Save</span></button>
+              <button class="btn btn-primary" id="btnSaveSelector"><svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#save"/></svg> <span data-i18n="manager.save">Save</span></button>
             </div>
           </div>
         </div>
@@ -152,14 +156,14 @@
               <span class="setting-label" data-i18n="manager.clearAllDomainSettings">Delete all domain settings</span>
               <span class="setting-hint" data-i18n="manager.irreversibleAction">This action cannot be undone</span>
             </div>
-            <button class="btn btn-danger" id="btnClearAllSelectors">🗑️ <span data-i18n="manager.clear">Clear</span></button>
+            <button class="btn btn-danger" id="btnClearAllSelectors"><svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#trash"/></svg> <span data-i18n="manager.clear">Clear</span></button>
           </div>
         </div>
       </section>
 
       <!-- System section -->
       <section class="settings-section" id="sectionSystem">
-        <h2 class="section-title">🔧 <span data-i18n="manager.system">System</span></h2>
+        <h2 class="section-title"><svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#monitor"/></svg> <span data-i18n="manager.system">System</span></h2>
         <div class="card">
           <div class="setting-row">
             <div class="setting-info">
@@ -181,7 +185,7 @@
                 data-i18n-tooltip="manager.captureDelayHint"
                 aria-label="Milliseconds. Increase it if the browser becomes sluggish."
                 data-tooltip="Milliseconds. Increase it if the browser becomes sluggish."
-              >!</span>
+              ><svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#info"/></svg></span>
             </div>
             <div class="setting-field">
               <input
@@ -189,6 +193,7 @@
                 class="setting-input"
                 type="number"
                 min="0"
+                max="300000"
                 step="50"
                 inputmode="numeric"
                 list="captureDelayPresets"
@@ -196,12 +201,22 @@
               <span class="setting-unit" data-i18n="manager.milliseconds">ms</span>
             </div>
           </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label" data-i18n="manager.backgroundCapture">Capture background tabs</span>
+              <span class="setting-hint" data-i18n="manager.backgroundCaptureHint">Capture configured elements in open inactive tabs without switching to them. Requires auto capture and access to all sites.</span>
+            </div>
+            <label class="toggle">
+              <input id="backgroundCaptureToggle" type="checkbox" data-i18n-aria-label="manager.backgroundCapture" aria-label="Capture background tabs">
+              <span class="toggle-track" aria-hidden="true"></span>
+            </label>
+          </div>
         </div>
       </section>
 
       <!-- Display section -->
       <section class="settings-section" id="sectionDisplay">
-        <h2 class="section-title">🎨 <span data-i18n="manager.display">Display</span></h2>
+        <h2 class="section-title"><svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#image"/></svg> <span data-i18n="manager.display">Display</span></h2>
 
         <div class="card">
           <div class="setting-row">
@@ -214,7 +229,7 @@
                 data-i18n-tooltip="manager.performanceHint"
                 aria-label="Lower values improve performance"
                 data-tooltip="Lower values improve performance"
-              >!</span>
+              ><svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#info"/></svg></span>
             </div>
             <div class="setting-field">
               <input
@@ -240,7 +255,7 @@
                 data-i18n-tooltip="manager.widthInPixels"
                 aria-label="Width in pixels"
                 data-tooltip="Width in pixels"
-              >!</span>
+              ><svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#info"/></svg></span>
             </div>
             <select id="cardSizeSelect" class="setting-select">
               <option value="180" data-i18n="manager.cardSizeSmall">Small (180)</option>
@@ -251,22 +266,14 @@
           </div>
 
           <div class="setting-row">
-            <div class="setting-info setting-info-inline">
-              <span class="setting-label" data-i18n="manager.theme">Theme</span>
-              <span
-                class="setting-help"
-                tabindex="0"
-                data-i18n-aria-label="manager.themeHint"
-                data-i18n-tooltip="manager.themeHint"
-                aria-label="Manager appearance"
-                data-tooltip="Manager appearance"
-              >!</span>
+            <div class="setting-info">
+              <span class="setting-label" data-i18n="manager.hideCardInfo">Thumbnail-only cards</span>
+              <span class="setting-hint" data-i18n="manager.hideCardInfoHint">Reveal details and actions on hover, focus or tap.</span>
             </div>
-            <select id="themeSelect" class="setting-select">
-              <option value="dark" data-i18n="manager.themeDark">🌙 Dark</option>
-              <option value="light" data-i18n="manager.themeLight">☀️ Light</option>
-              <option value="mrrobot" data-i18n="manager.themeMrRobot">💀 Mr. Robot</option>
-            </select>
+            <label class="toggle">
+              <input id="hideCardInfoToggle" type="checkbox" data-i18n-aria-label="manager.hideCardInfo" aria-label="Thumbnail-only cards">
+              <span class="toggle-track" aria-hidden="true"></span>
+            </label>
           </div>
 
           <div class="setting-row">
@@ -279,7 +286,7 @@
                 data-i18n-tooltip="manager.languageHint"
                 aria-label="Popup, manager, and picker language"
                 data-tooltip="Popup, manager, and picker language"
-              >!</span>
+              ><svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#info"/></svg></span>
             </div>
             <select id="languageSelect" class="setting-select">
               <option value="en" data-i18n="manager.languageEnglish">English</option>
@@ -297,7 +304,7 @@
                 data-i18n-tooltip="manager.closedTabsTTLHint"
                 aria-label="How long closed-tab thumbnails are kept before deletion"
                 data-tooltip="How long closed-tab thumbnails are kept before deletion"
-              >!</span>
+              ><svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#info"/></svg></span>
             </div>
             <div class="setting-field">
               <input
@@ -315,6 +322,97 @@
         </div>
       </section>
 
+      <section class="settings-section" id="sectionVtm2">
+        <h2 class="section-title">VTM2</h2>
+        <div class="card">
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-label" for="vtm2CollapsePinned" data-i18n="manager.vtm2CollapsePinned">Collapse pinned tabs on opening</label>
+              <span class="setting-hint" id="vtm2CollapsePinnedHint" data-i18n="manager.vtm2CollapsePinnedHint">Search automatically reveals matching pinned tabs.</span>
+            </div>
+            <label class="toggle">
+              <input id="vtm2CollapsePinned" type="checkbox" aria-describedby="vtm2CollapsePinnedHint">
+              <span class="toggle-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <label class="setting-label" for="vtm2PreviewModifierOnly" data-i18n="manager.vtm2PreviewModifierOnly">Require a key for hover previews</label>
+            <label class="toggle">
+              <input id="vtm2PreviewModifierOnly" type="checkbox">
+              <span class="toggle-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="setting-row setting-row-continuation">
+            <label class="setting-label" for="vtm2PreviewModifier" data-i18n="manager.vtm2PreviewModifier">Hold to show a preview</label>
+            <select id="vtm2PreviewModifier" class="setting-select">
+              <option value="Shift" selected>Shift</option>
+              <option value="Control">Ctrl</option>
+              <option value="Alt">Alt</option>
+              <option value="Meta" data-i18n="manager.modifierMeta">Windows / Command</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-label" for="vtm2CycleModifier" data-i18n="manager.vtm2CycleModifier">Switch preview</label>
+              <span class="setting-hint" id="vtm2CycleModifierHint" data-i18n="manager.vtm2CycleModifierHint">Press this key while pointing at a tab with several previews.</span>
+            </div>
+            <select id="vtm2CycleModifier" class="setting-select" aria-describedby="vtm2CycleModifierHint">
+              <option value="None" data-i18n="manager.modifierNone">Disabled</option>
+              <option value="Shift">Shift</option>
+              <option value="Control" selected>Ctrl</option>
+              <option value="Alt">Alt</option>
+              <option value="Meta" data-i18n="manager.modifierMeta">Windows / Command</option>
+            </select>
+          </div>
+        </div>
+      </section>
+      <section class="settings-section" aria-labelledby="areaShortcutTitle">
+        <div class="section-header">
+          <h2 class="section-title" id="areaShortcutTitle" data-i18n="manager.areaShortcutTitle">Keyboard shortcut</h2>
+        </div>
+        <div class="card">
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-label" for="areaShortcut" data-i18n="manager.areaShortcutLabel">Capture area</label>
+              <span class="setting-hint" id="areaShortcutHint" data-i18n="manager.areaShortcutHint">Press a shortcut in the field or choose one below.</span>
+            </div>
+            <div class="shortcut-controls">
+              <input id="areaShortcut" class="setting-select" type="text" readonly aria-describedby="areaShortcutHint areaShortcutScope areaShortcutStatus" data-i18n-placeholder="manager.areaShortcutEmpty" placeholder="Unassigned">
+              <button id="clearAreaShortcut" class="btn btn-secondary btn-sm" type="button" data-i18n="manager.areaShortcutClear">Clear</button>
+            </div>
+          </div>
+          <details class="shortcut-picker" id="areaShortcutPicker">
+            <summary data-i18n="manager.areaShortcutChoose">Choose keys from a list</summary>
+            <div class="shortcut-controls">
+              <label for="areaShortcutModifiers">
+                <span class="setting-hint" data-i18n="manager.areaShortcutModifiers">Modifiers</span>
+                <select id="areaShortcutModifiers" class="setting-select"></select>
+              </label>
+              <label for="areaShortcutKey">
+                <span class="setting-hint" data-i18n="manager.areaShortcutKey">Key</span>
+                <select id="areaShortcutKey" class="setting-select"></select>
+              </label>
+              <button id="applyAreaShortcut" class="btn btn-secondary btn-sm" type="button" data-i18n="manager.areaShortcutApply">Assign</button>
+            </div>
+          </details>
+          <p id="areaShortcutScope" class="setting-hint shortcut-status"></p>
+          <p id="areaShortcutStatus" class="setting-hint shortcut-status" role="status"></p>
+        </div>
+      </section>
+      <section class="settings-section" aria-labelledby="backupTitle">
+        <div class="section-header">
+          <h2 class="section-title" id="backupTitle" data-i18n="manager.backupTitle">Backup</h2>
+        </div>
+        <div class="card">
+          <p class="setting-hint" data-i18n="manager.backupHelp">The JSON file includes thumbnails, tab addresses, rules and settings.</p>
+          <div class="backup-actions">
+            <button class="btn btn-secondary" type="button" id="exportBackup" data-i18n="manager.backupExport">Export</button>
+            <button class="btn btn-secondary" type="button" id="importBackup" data-i18n="manager.backupImport">Import</button>
+            <input type="file" id="backupFile" accept=".json,application/json" hidden>
+          </div>
+          <p class="setting-hint shortcut-status" id="backupStatus" role="status"></p>
+        </div>
+      </section>
     </div>
   </div>
 
@@ -323,22 +421,22 @@
 
   <!-- Card template -->
   <template id="thumbCardTemplate">
-    <div class="thumb-card" data-url="">
+    <div class="thumb-card" data-url="" tabindex="-1">
       <div class="thumb-img-wrap">
         <div class="thumb-loader"><span class="spinner"></span></div>
-        <img class="thumb-img" src="" alt="" loading="lazy">
+        <img class="thumb-img" alt="" decoding="async">
         <div class="thumb-placeholder" style="display:none">
-          <span>⚠️</span>
+          <svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#info"/></svg>
           <span class="placeholder-text">Element not found</span>
         </div>
         <div class="thumb-overlay">
-          <button class="thumb-open-btn">↗️ Open tab</button>
+          <button class="thumb-open-btn"><svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#open"/></svg> <span>Open tab</span></button>
         </div>
         <!-- Closed tab overlay -->
         <div class="thumb-closed-overlay" style="display:none">
-          <button class="closed-restore-btn">🔄 Restore</button>
+          <button class="closed-restore-btn"><svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#refresh"/></svg> <span>Restore</span></button>
         </div>
-        <button class="thumb-delete-btn" title="Delete">✕</button>
+        <button class="thumb-delete-btn" title="Delete"><svg class="ui-icon" aria-hidden="true"><use href="../shared/icons.svg#close"/></svg></button>
       </div>
       <div class="thumb-info">
         <img src="" alt="" class="favicon">
@@ -346,6 +444,7 @@
           <div class="thumb-title"></div>
           <div class="thumb-url"></div>
         </div>
+        <div class="thumb-actions"></div>
       </div>
     </div>
   </template>
@@ -377,7 +476,9 @@
     <option value="0"></option>
   </datalist>
 
-  <script src="../common/ui.js"></script>
-  <script src="index.js"></script>
+  <script src="../shared/ui.js"></script>
+  <script src="../shared/area-shortcut.js"></script>
+  <script src="../shared/thumbnail-tabs.js"></script>
+  <script src="manager.js"></script>
 </body>
 </html>

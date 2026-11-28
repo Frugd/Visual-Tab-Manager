@@ -9,6 +9,7 @@ release/amo/metadata.json
 # Packaged artifacts
 *.zip
 *.xpi
+vtm-backup-*.json
 node_modules/
 
 # OS files

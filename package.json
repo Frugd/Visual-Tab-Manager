@@ -1,6 +1,6 @@
 {
   "name": "visual-tab-manager",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Firefox-first WebExtension for visual tab switching with captured page-element previews.",
   "license": "MPL-2.0",
   "repository": {
@@ -19,7 +19,9 @@
     "visual-tabs"
   ],
   "scripts": {
-    "package:firefox": "powershell -ExecutionPolicy Bypass -File scripts/package-firefox.ps1",
+    "test": "node --test \"audit/*-regression.cjs\"",
+    "lint:firefox": "npx --yes web-ext@10.5.0 lint --source-dir src",
+    "package:firefox": "pwsh -NoProfile -File scripts/package-firefox.ps1",
     "format": "prettier --write \"*.{json,md}\" \".github/**/*.{md,yml,yaml}\" \"docs/**/*.md\" \"src/**/*.{js,css,html,json,md}\"",
     "format:check": "prettier --check \"*.{json,md}\" \".github/**/*.{md,yml,yaml}\" \"docs/**/*.md\" \"src/**/*.{js,css,html,json,md}\""
   },
